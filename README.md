@@ -9,7 +9,7 @@
 - **Static Image Generation**: Renders Mermaid diagrams as standard PNG images directly in your blocks, ensuring they are portable and easy to export.
 - **High Resolution**: Configurable scaling factor (default 3x) ensures your diagrams look crisp on all displays.
 - **Theme Aware**: Automatically detects your Logseq theme (Light/Dark) and adjusts the Mermaid colors to match.
-- **Easy Export**: Because diagrams are rendered as standard images, you can simply right-click and "Save Image As" to use them elsewhere.
+- **Full-window preview**: Click a rendered diagram to open it in Logseq's image viewer.
 
 ## 📸 Screenshots / Demo
 ![](./screenshots/demo.gif)
@@ -26,10 +26,10 @@
    * Example: `{{renderer :mermaid_66b0fcff-ea9e-4909-9aab-554186001e73, 3}}`
    * Increasing the number increases the image resolution.
 3. Enter your mermaid code into the code block.
-4. Click the render button. Click the resulting image to open the viewer, then drag to pan or hold Ctrl while scrolling to zoom. Use the PNG and SVG buttons to export the diagram.
+4. Click the render button, then click the resulting image to open the full-window viewer. Use the viewer's zoom control, drag to pan once zoomed in, and press Esc to close it.
 
 #### ⚠️ Known Limitations
-The plugin asks Mermaid to use SVG text for labels so that diagrams such as plain-text mindmaps can be converted to PNG. Diagram features that require embedded HTML may still be unavailable in PNG.
+The plugin asks Mermaid to use SVG text for labels so that diagrams such as plain-text mindmaps can be converted to PNG for inline display. Diagram features that require embedded HTML may still be unavailable in PNG.
 
 ## ☕️ Support
 If you enjoy this plugin, please consider supporting the development!
