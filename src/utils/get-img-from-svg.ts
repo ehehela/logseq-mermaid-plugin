@@ -1,44 +1,57 @@
 import { Base64 } from 'js-base64'
 
-export const getImgFromSvg = (
+export const getImgFromSvg = async (
   svg: string,
   mermaidId: string,
   scale: number,
-  modalScale: number = 10,
+  modalScale = 10,
 ) => {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const img = new Image()
-  if (!ctx || !img) return
+  if (!ctx) throw new Error('Canvas is unavailable')
 
-  img.onload = () => {
-    // Generate low-res for inline display
-    canvas.width = img.width * scale
-    canvas.height = img.height * scale
+  const svgDataUrl = 'data:image/svg+xml;base64,' + Base64.encode(svg)
+  const svgDocument = new DOMParser().parseFromString(svg, 'image/svg+xml')
+  const svgRoot = svgDocument.documentElement as unknown as SVGSVGElement
+  const { width: viewWidth, height: viewHeight } = svgRoot.viewBox.baseVal
+  if (viewWidth > 0 && viewHeight > 0) {
+    svgRoot.setAttribute('width', String(viewWidth))
+    svgRoot.setAttribute('height', String(viewHeight))
+  }
+  img.src = 'data:image/svg+xml;base64,' + Base64.encode(svgRoot.outerHTML)
+  await img.decode()
+
+  const rasterize = (requestedScale: number) => {
+    const { naturalWidth: width, naturalHeight: height } = img
+    const factor = Math.min(
+      requestedScale,
+      8192 / width,
+      8192 / height,
+      Math.sqrt(16_000_000 / (width * height)),
+    )
+    canvas.width = Math.max(1, Math.floor(width * factor))
+    canvas.height = Math.max(1, Math.floor(height * factor))
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const inlineDataUrl = canvas.toDataURL('image/png')
-    
+    return canvas.toDataURL('image/png')
+  }
+
+  {
+    const inlineDataUrl = rasterize(scale)
+
     const targetImg = parent.document.getElementById(
       mermaidId,
     ) as HTMLImageElement
-    
+
     if (!targetImg) {
       throw new Error(`Element '${mermaidId}' not found`)
     }
 
     targetImg.src = inlineDataUrl
 
-    // Generate high-res for modal
-    canvas.width = img.width * modalScale
-    canvas.height = img.height * modalScale
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const modalDataUrl = canvas.toDataURL('image/png')
+    let modalDataUrl: string | undefined
 
     // Helper function to download file
     const downloadFile = (dataUrl: string, filename: string) => {
@@ -52,25 +65,46 @@ export const getImgFromSvg = (
 
     // Helper function to generate filename with timestamp
     const generateFilename = (extension: string) => {
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+      const timestamp = new Date()
+        .toISOString()
+        .replace(/[:.]/g, '-')
+        .slice(0, 19)
       return `mermaid-diagram-${timestamp}.${extension}`
     }
 
     targetImg.onclick = () => {
       const modal = parent.document.getElementById(`modal-${mermaidId}`)
-      const modalImg = parent.document.getElementById(`modal-img-${mermaidId}`) as HTMLImageElement
-      const modalContainer = parent.document.getElementById(`modal-container-${mermaidId}`)
+      const modalImg = parent.document.getElementById(
+        `modal-img-${mermaidId}`,
+      ) as HTMLImageElement
+      const modalContainer = parent.document.getElementById(
+        `modal-container-${mermaidId}`,
+      )
       const closeBtn = parent.document.getElementById(`close-${mermaidId}`)
       const savePngBtn = parent.document.getElementById(`save-png-${mermaidId}`)
       const saveSvgBtn = parent.document.getElementById(`save-svg-${mermaidId}`)
 
-      if (modal && modalImg && modalContainer && closeBtn && savePngBtn && saveSvgBtn) {
+      if (
+        modal &&
+        modalImg &&
+        modalContainer &&
+        closeBtn &&
+        savePngBtn &&
+        saveSvgBtn
+      ) {
         modal.style.display = 'block'
-        modalImg.src = modalDataUrl
+        modalImg.src = svgDataUrl
+        let zoom = 1
+        const setZoom = (factor: number) => {
+          zoom = Math.max(0.25, Math.min(4, factor))
+          modalImg.style.width = `${img.naturalWidth * zoom}px`
+        }
+        setZoom(1)
 
         // Add save functionality
         savePngBtn.onclick = (e) => {
           e.stopPropagation()
+          modalDataUrl ??= rasterize(modalScale)
           downloadFile(modalDataUrl, generateFilename('png'))
         }
 
@@ -93,11 +127,10 @@ export const getImgFromSvg = (
         const handleMouseDown = (e: MouseEvent) => {
           // Don't start dragging if clicking on buttons or their children
           const target = e.target as HTMLElement
-          if (target.id.includes('save-png-') || target.id.includes('save-svg-') || 
-              target.closest('button') || target.tagName === 'BUTTON') {
+          if (e.button !== 0 || target.closest('button')) {
             return
           }
-          
+
           isDragging = true
           modalContainer.style.cursor = 'grabbing'
           startX = e.clientX
@@ -126,6 +159,10 @@ export const getImgFromSvg = (
         // Add mouse wheel support for both vertical and horizontal scrolling
         const handleWheel = (e: WheelEvent) => {
           e.preventDefault()
+          if (e.ctrlKey) {
+            setZoom(zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2))
+            return
+          }
           const scrollAmount = e.deltaY * 0.5 // Reduce scroll sensitivity
           if (e.shiftKey) {
             // Shift + wheel for horizontal scrolling
@@ -142,7 +179,7 @@ export const getImgFromSvg = (
         modalContainer.addEventListener('mouseleave', handleMouseUp)
         modalContainer.addEventListener('wheel', handleWheel)
 
-        closeBtn.onclick = () => {
+        const close = () => {
           modal.style.display = 'none'
           // Clean up event listeners
           modalContainer.removeEventListener('mousedown', handleMouseDown)
@@ -155,27 +192,11 @@ export const getImgFromSvg = (
           saveSvgBtn.onclick = null
         }
 
+        closeBtn.onclick = close
         modal.onclick = (e) => {
-          if (e.target === modal) {
-            modal.style.display = 'none'
-            // Clean up event listeners
-            modalContainer.removeEventListener('mousedown', handleMouseDown)
-            modalContainer.removeEventListener('mousemove', handleMouseMove)
-            modalContainer.removeEventListener('mouseup', handleMouseUp)
-            modalContainer.removeEventListener('mouseleave', handleMouseUp)
-            modalContainer.removeEventListener('wheel', handleWheel)
-            // Clean up save button listeners
-            savePngBtn.onclick = null
-            saveSvgBtn.onclick = null
-          }
+          if (e.target === modal) close()
         }
       }
     }
   }
-
-  img.onerror = () => {
-    throw new Error('Unable to load SVG')
-  }
-
-  img.src = 'data:image/svg+xml;base64,' + Base64.encode(svg)
 }
