@@ -16,17 +16,6 @@
     "prepare": "husky",
     "lint:precommit": "echo \"Running biome\" && bunx @biomejs/biome check --write . && echo \"Running tsc\" && tsc && echo \"Running build\" && bun run build"
   },
-  "release": {
-    "branches": ["main"],
-    "plugins": [
-      [
-        "@semantic-release/github",
-        {
-          "assets": ["logseq-mermaid-plugin.zip"]
-        }
-      ]
-    ]
-  },
   "dependencies": {
     "@logseq/libs": "^0.2.10",
     "js-base64": "^3.7.7",

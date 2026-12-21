@@ -1,46 +1,44 @@
-name: Build Logseq Plugin
+name: Release Logseq Plugin
 
 on:
   push:
-    branches:
-      - "main"
-    paths-ignore:
-      - 'README.md'
-  workflow_dispatch:
-
-env:
-  PLUGIN_NAME: ${{ github.event.repository.name }}
+    tags:
+      - 'fork-v*'
 
 jobs:
-  build:
+  release:
+    if: github.repository == 'ehehela/logseq-mermaid-plugin'
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup Node.js for semantic-release
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: '1.5.0'
 
-      - name: Build
-        id: build
+      - name: Build plugin
         run: |
-          bun install
+          bun install --frozen-lockfile
+          bunx tsc --noEmit
           bun run build
-          mkdir ${{ env.PLUGIN_NAME }}
-          cp README.md package.json icon.svg ${{ env.PLUGIN_NAME }}
-          mv dist ${{ env.PLUGIN_NAME }}
-          mv mermaid ${{ env.PLUGIN_NAME }}
-          zip -r ${{ env.PLUGIN_NAME }}.zip ${{ env.PLUGIN_NAME }}
-          ls
-          echo "tag_name=git tag --sort version:refname | tail -n 1" >> $GITHUB_OUTPUT
-      - name: Release
-        run: bunx semantic-release
+
+      - name: Package plugin
+        shell: pwsh
+        run: ./scripts/package-release.ps1 -Tag $env:GITHUB_REF_NAME -OutputDirectory $env:RUNNER_TEMP
+
+      - name: Publish GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/logseq-mermaid-plugin.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "$(git for-each-ref --format='%(contents)' "$GITHUB_REF")"
