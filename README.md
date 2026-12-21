@@ -1,45 +1,11 @@
 # logseq-mermaid-plugin
-![Version](https://img.shields.io/github/v/release/benjypng/logseq-mermaid-plugin?style=flat-square&color=0969da) ![Downloads](https://img.shields.io/github/downloads/benjypng/logseq-mermaid-plugin/total?style=flat-square&color=orange) ![License](https://img.shields.io/github/license/benjypng/logseq-mermaid-plugin?style=flat-square)
 
-> Create Mermaid diagrams in image format on-the-fly and save them.
+This fork is based on upstream commit [`07c7471`](https://github.com/benjypng/logseq-mermaid-plugin/blob/07c7471b2722fbe511a385088bdf6642eb6578df/README.md). See the upstream README at that commit for the original plugin's features and usage.
 
----
+## Changes in this fork
 
-## ✨ Features
-- **Static Image Generation**: Renders Mermaid diagrams as standard PNG images directly in your blocks, ensuring they are portable and easy to export.
-- **High Resolution**: Configurable scaling factor (default 3x) ensures your diagrams look crisp on all displays.
-- **Theme Aware**: Automatically detects your Logseq theme (Light/Dark) and adjusts the Mermaid colors to match.
-- **Full-window preview**: Click a rendered diagram to open it in Logseq's image viewer.
+- Diagrams render only after you click the render button. The button follows Logseq's interface language.
+- The plugin reads Mermaid source from Logseq DB code blocks and preserves line breaks and indentation for diagrams such as mindmaps.
+- Clicking a rendered thumbnail opens the SVG in the full-window PhotoSwipe viewer used by Logseq's image attachments, with zoom, pan, and Esc to close. The viewer has no dedicated PNG or SVG export buttons.
 
-## 📸 Screenshots / Demo
-![](./screenshots/demo.gif)
-
-## ⚙️ Installation
-1. Open Logseq.
-2. Go to the **Marketplace** (Plugins > Marketplace).
-3. Search for **logseq-mermaid-plugin**.
-4. Click **Install**.
-
-## 🛠 Usage & Settings
-1. Choose `Mermaid: Draw mermaid diagram` from the slash menu.
-2. Modify the renderer with the desired scaling factor (default is 3).
-   * Example: `{{renderer :mermaid_66b0fcff-ea9e-4909-9aab-554186001e73, 3}}`
-   * Increasing the number increases the image resolution.
-3. Enter your mermaid code into the code block.
-4. Click the render button, then click the resulting image to open the full-window viewer. Use the viewer's zoom control, drag to pan once zoomed in, and press Esc to close it.
-
-#### ⚠️ Known Limitations
-The plugin asks Mermaid to use SVG text for labels so that diagrams such as plain-text mindmaps can be converted to PNG for inline display. Diagram features that require embedded HTML may still be unavailable in PNG.
-
-## ☕️ Support
-If you enjoy this plugin, please consider supporting the development!
-
-<div align="center">
-  <a href="https://github.com/sponsors/benjypng"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=github" alt="Sponsor on Github" /></a>&nbsp;<a href="https://www.buymeacoffee.com/hkgnp.dev"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" /></a>
-</div>
-
-## 🤝 Contributing
-Issues are welcome. If you find a bug, please open an issue. Pull requests are not accepted at the moment as I am not able to commit to reviewing them in a timely fashion.
-
-## ❤️ Credits
-- [Mermaid.js](https://mermaid.js.org/) for the incredible diagramming and charting tool.
+Verified on Logseq DB 2.0.4.
